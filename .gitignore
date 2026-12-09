@@ -1,0 +1,22 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Локальное состояние и секретные/реальные данные
+var/*
+!var/.gitkeep
+exchange/stocks.csv
+exchange/*.log
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

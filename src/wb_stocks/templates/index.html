@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сервис остатков Wildberries</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #202124; background: #f5f6f8; }
+    body { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    h1 { margin-top: 0; }
+    section { background: white; border-radius: 10px; padding: 18px; margin: 16px 0; }
+    dl, .counters { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+    dt { color: #666; font-size: .85rem; }
+    dd { margin: 4px 0 0; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    th { color: #5f6368; }
+    button { border: 0; border-radius: 6px; padding: 10px 16px; color: white; background: #6c3bc1; cursor: pointer; }
+    button:disabled { background: #999; cursor: wait; }
+    .success { color: #137333; } .failed, .error, .partial { color: #b3261e; }
+    .pending, .running { color: #a05a00; } .muted { color: #666; }
+    #notice { min-height: 1.4em; }
+    .error-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <h1>Остатки Wildberries</h1>
+  <section>
+    <div class="counters">
+      <div>Процесс: <strong>работает</strong></div>
+      <div>Активный проход: <strong id="active">{{ "да" if service.active_run else "нет" }}</strong></div>
+      <div>Токен: <strong id="token">{{ "настроен" if service.token_configured else "не настроен" }}</strong></div>
+      <div>Пропущено тиков: <strong id="skipped">{{ service.scheduler.skipped_runs }}</strong></div>
+    </div>
+    <p id="notice" role="status"></p>
+    <form id="run-form" method="post" action="/api/runs">
+      <button id="run-button" type="submit" {{ "disabled" if service.active_run else "" }}>Запустить один проход</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Последний проход</h2>
+    {% if last_run %}
+    <dl>
+      <div><dt>Статус</dt><dd id="run-status" class="{{ last_run.status }}">{{ last_run.status }}</dd></div>
+      <div><dt>Источник CSV</dt><dd id="run-source">{{ last_run.source }}</dd></div>
+      <div><dt>Начало</dt><dd id="run-started">{{ last_run.started_at_msk }}</dd></div>
+      <div><dt>Окончание</dt><dd id="run-finished">{{ last_run.finished_at_msk or "ещё выполняется" }}</dd></div>
+      <div><dt>Длительность, с</dt><dd id="run-duration">{{ last_run.duration_seconds }}</dd></div>
+      <div><dt>Отставание, с</dt><dd id="run-lag">{{ last_run.lag_seconds }}</dd></div>
+      <div><dt>Склад WB</dt><dd id="run-warehouse">{{ last_run.warehouse_id or "—" }}</dd></div>
+    </dl>
+    <p id="run-error" class="error-text">{{ last_run.error or "" }}</p>
+    {% else %}
+    <p class="muted">Проходов ещё не было.</p>
+    {% endif %}
+    <div class="counters">
+      <div>Всего: <strong id="total">{{ last_run.total if last_run else 0 }}</strong></div>
+      <div>Обновлено: <strong id="updated">{{ last_run.updated if last_run else 0 }}</strong></div>
+      <div>Ошибки: <strong id="failed">{{ last_run.failed if last_run else 0 }}</strong></div>
+      <div>В очереди: <strong id="pending">{{ last_run.pending if last_run else 0 }}</strong></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Позиции и ошибки</h2>
+    <table>
+      <thead><tr><th>Баркод</th><th>chrtId</th><th>Остаток</th><th>Статус</th><th>Попыток</th><th>HTTP</th><th>Последняя ошибка</th></tr></thead>
+      <tbody id="items">
+      {% for item in items %}
+        <tr>
+          <td>{{ item.barcode }}</td><td>{{ item.chrt_id or "—" }}</td>
+          <td>{{ item.desired_amount }}</td><td class="{{ item.status }}">{{ item.status }}</td>
+          <td>{{ item.attempts }}</td><td>{{ item.last_status_code or "—" }}</td>
+          <td class="error-text">{{ item.last_error or "" }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted">Нет позиций для отображения.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <noscript>Страница показывает сохранённое состояние. Обновите её вручную; JavaScript отключён.</noscript>
+  <script src="/static/status.js" defer></script>
+</body>
+</html>

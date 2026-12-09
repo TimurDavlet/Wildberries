@@ -1,0 +1,16 @@
+services:
+  wb-stocks:
+    build: .
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${APP_PORT:-8080}:${APP_PORT:-8080}"
+    volumes:
+      - ./exchange:/app/exchange:ro
+      - wb-stocks-var:/app/var
+    restart: unless-stopped
+
+volumes:
+  wb-stocks-var:
